@@ -1,0 +1,33 @@
+# Environment & Secrets (NEVER commit .env)
+.env
+*.env
+.env.*
+!.env.example
+**/.env
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+*.db
+venv/
+env/
+.venv/
+
+# Temp / Scratch
+deps_temp_*/
+scratch_*.py
+*.log
+
+# Node
+node_modules/
+dist/
+.vite/
+*.local
+
+# Editor
+.vscode/
+.idea/
+*.swp
