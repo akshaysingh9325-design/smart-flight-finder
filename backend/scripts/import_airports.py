@@ -63,6 +63,23 @@ MAJOR_AIRLINES = [
     {"name": "Southwest Airlines", "iata_code": "WN", "icao_code": "SWA", "country": "United States", "logo_url": "https://images.kiwi.com/airlines/64/WN.png"}
 ]
 
+# Fix known OpenFlights dataset typos so city search and UI display are accurate
+CITY_CORRECTIONS = {
+    "PAT": "Patna",
+    "MAA": "Chennai",
+    "BDQ": "Vadodara",
+    "AJL": "Aizawl",
+    "IXB": "Bagdogra",
+    "BHU": "Bhavnagar",
+    "DED": "Dehradun",
+    "LUH": "Ludhiana",
+    "MZU": "Muzaffarpur",
+    "PNY": "Pondicherry",
+    "TIR": "Tirupati",
+    "ZER": "Ziro",
+    "RTC": "Ratnagiri",
+}
+
 def download_or_read_data() -> str:
     """Download OpenFlights dataset if not already present, or load from disk."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -123,9 +140,9 @@ def import_airports_and_airlines():
 
             openflights_id = int(row[0]) if row[0].isdigit() else None
             name = row[1].strip()
-            city = row[2].strip()
-            country = row[3].strip()
             iata = row[4].strip().upper()
+            city = CITY_CORRECTIONS.get(iata, row[2].strip())
+            country = row[3].strip()
             icao = row[5].strip().upper()
             lat_str = row[6].strip()
             lon_str = row[7].strip()

@@ -49,11 +49,11 @@ export default function FlightFilters({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-skybrand-500 transition-all appearance-none cursor-pointer"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-9 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-skybrand-500 transition-all appearance-none cursor-pointer truncate"
           >
-            <option value="cheapest">Price: Lowest to Highest (Min → Max)</option>
-            <option value="highest">Price: Highest to Lowest (Max → Min)</option>
-            <option value="fastest">Fastest First</option>
+            <option value="cheapest">Lowest Price First</option>
+            <option value="highest">Highest Price First</option>
+            <option value="fastest">Shortest Duration</option>
             <option value="earliest">Earliest Departure</option>
             <option value="latest">Latest Departure</option>
           </select>
@@ -67,7 +67,7 @@ export default function FlightFilters({
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Max Price</label>
-          <span className="text-sm font-bold text-navy-900 font-mono">
+          <span className="text-sm font-extrabold text-navy-900 tabular-nums">
             {formatOfferPrice(filters.maxPrice, currency)}
           </span>
         </div>

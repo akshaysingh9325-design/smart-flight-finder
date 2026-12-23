@@ -97,6 +97,18 @@ class SerpApiFlightProvider(BaseFlightProvider):
                         "message": f"Invalid SerpApi key/configuration: {_sanitize_error_text(str(acc.get('error')), self.api_key)}"
                     }
                 remaining = acc.get("total_searches_left", "available") if isinstance(acc, dict) else "available"
+                if isinstance(remaining, (int, float)) and remaining <= 0:
+                    self.last_status_code = "API_QUOTA_EXCEEDED"
+                    return {
+                        "ok": False,
+                        "status": "quota_exceeded",
+                        "api_status_code": "API_QUOTA_EXCEEDED",
+                        "latency_ms": latency,
+                        "environment": "live",
+                        "search_verified": self.last_search_ok,
+                        "last_search_verified_at": self.last_search_verified_at,
+                        "message": "SerpApi monthly search quota exceeded (0 searches remaining)."
+                    }
                 self.last_status_code = "CONNECTION_VERIFIED"
                 return {
                     "ok": True,
@@ -215,6 +227,7 @@ class SerpApiFlightProvider(BaseFlightProvider):
             "currency": target_currency,
             "hl": "en",
             "gl": "in" if target_currency == "INR" else "us",
+            "deep_search": "true",
             "api_key": self.api_key,
         }
         if return_date:
@@ -235,8 +248,8 @@ class SerpApiFlightProvider(BaseFlightProvider):
                 logger.error(self.last_error)
                 return []
             if res.status_code == 429:
-                self.last_status_code = "API_TEMPORARILY_UNAVAILABLE"
-                self.last_error = "SerpApi rate limit or monthly quota reached (HTTP 429)."
+                self.last_status_code = "API_QUOTA_EXCEEDED"
+                self.last_error = "SerpApi monthly quota or rate limit exceeded (HTTP 429)."
                 logger.error(self.last_error)
                 return []
             if res.status_code >= 500:
@@ -259,10 +272,15 @@ class SerpApiFlightProvider(BaseFlightProvider):
 
             if "error" in data:
                 err_msg = _sanitize_error_text(str(data["error"]), self.api_key)
-                if "key" in err_msg.lower() or "invalid" in err_msg.lower():
+                low_err = err_msg.lower()
+                if "key" in low_err or "invalid" in low_err:
                     self.last_status_code = "INVALID_CONFIGURATION"
-                elif "no results" in err_msg.lower() or "hasn't returned any results" in err_msg.lower():
+                elif any(q in low_err for q in ("run out of searches", "quota", "rate limit", "exceeded")):
+                    self.last_status_code = "API_QUOTA_EXCEEDED"
+                elif "no results" in low_err or "hasn't returned any results" in low_err:
                     self.last_status_code = "NO_OFFERS_RETURNED"
+                    self.last_search_ok = True
+                    self.last_search_verified_at = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
                 else:
                     self.last_status_code = "API_TEMPORARILY_UNAVAILABLE"
                 self.last_error = f"SerpApi message: {err_msg}"
@@ -379,7 +397,7 @@ class SerpApiFlightProvider(BaseFlightProvider):
                     baggage_info = " • ".join(bag_ext[:2])
                 else:
                     baggage_included = False
-                    baggage_info = "Baggage allowance unavailable in summary — verify on Google Flights"
+                    baggage_info = "Check airline baggage allowance at booking"
 
                 offer_id = f"serpapi-{origin.iata_code}-{destination.iata_code}-{flight_num}-{idx}"
                 booking_token = item.get("booking_token")
@@ -454,7 +472,7 @@ class SerpApiFlightProvider(BaseFlightProvider):
                         is_live_verified=True,
                         last_verified_at=retrieved_at,
                         refundable=False,
-                        refundable_details="Refundability unavailable in search summary — verify on Google Flights"
+                        refundable_details="Fare refund rules depend on selected booking option"
                     )
                 )
 

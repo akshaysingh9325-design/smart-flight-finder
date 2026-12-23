@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plane, ArrowLeftRight, Calendar, Users, Briefcase, Search,
-  Award, TrendingDown, Globe2, ShieldCheck, Sparkles, MapPin, Layers
+  Award, TrendingDown, Globe2, ShieldCheck, Sparkles, MapPin
 } from 'lucide-react';
 import AirportInput from '../components/AirportInput';
 import DatePicker, { toDateString } from '../components/DatePicker';
@@ -26,7 +26,6 @@ export default function HomePage() {
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
   const [cabinClass, setCabinClass] = useState('economy');
-  const [selectedProvider, setSelectedProvider] = useState('both');
   const [searchCurrency, setSearchCurrency] = useState(currency || 'INR');
   const [popularAirports, setPopularAirports] = useState([]);
   const [formError, setFormError] = useState('');
@@ -91,8 +90,7 @@ export default function HomePage() {
       children: children.toString(),
       infants: infants.toString(),
       cabinClass,
-      currency: searchCurrency,
-      provider: selectedProvider
+      currency: searchCurrency
     });
 
     if (tripType === 'return' && returnDate) {
@@ -256,22 +254,6 @@ export default function HomePage() {
                   <option value="USD">USD ($)</option>
                   <option value="EUR">EUR (€)</option>
                   <option value="GBP">GBP (£)</option>
-                </select>
-              </div>
-
-              {/* API Provider */}
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-                <Layers className="w-4 h-4 text-skybrand-600" />
-                <span className="text-xs font-semibold text-slate-700">Provider:</span>
-                <select
-                  value={selectedProvider}
-                  onChange={(e) => setSelectedProvider(e.target.value)}
-                  aria-label="Flight API Provider"
-                  className="bg-transparent text-xs font-bold text-navy-900 focus:outline-none cursor-pointer"
-                >
-                  <option value="both">Both (SerpApi + Amadeus)</option>
-                  <option value="serpapi">SerpApi Only (Google Flights)</option>
-                  <option value="amadeus">Amadeus Only</option>
                 </select>
               </div>
             </div>

@@ -40,7 +40,8 @@ async def lifespan(app: FastAPI):
                 import_airports_and_airlines()
                 print("Auto-seeding completed successfully!")
             else:
-                print(f"PostgreSQL database connected. Indexed airports: {count}")
+                db_label = "PostgreSQL" if engine.dialect.name == "postgresql" else "SQLite"
+                print(f"{db_label} database connected. Indexed airports: {count}")
     except Exception as e:
         print(f"Database check warning during startup: {e}")
 

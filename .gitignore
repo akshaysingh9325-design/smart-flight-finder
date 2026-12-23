@@ -27,6 +27,12 @@ dist/
 .vite/
 *.local
 
+# Firebase
+.firebase/
+**/.firebase/
+firebase-debug.log
+firebase-debug.*.log
+
 # Editor
 .vscode/
 .idea/

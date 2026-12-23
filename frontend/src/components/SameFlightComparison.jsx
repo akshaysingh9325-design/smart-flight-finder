@@ -76,8 +76,8 @@ export default function SameFlightComparison({
           </div>
           <p className="text-xs text-slate-600 mt-0.5">
             {verifiedOffers.length > 1
-              ? 'Real provider-sourced fares comparing identical flight schedules'
-              : `Offer retrieved from ${flight.provider || 'provider API'}`}
+              ? 'Live fares comparing identical flight schedules'
+              : 'Live verified flight fare breakdown'}
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export default function SameFlightComparison({
             )}
             <span>{verificationResult.message}</span>
           </div>
-          <span className="text-[11px] font-mono text-slate-500">
+          <span className="text-[11px] tabular-nums text-slate-500">
             Checked: {new Date(verificationResult.verified_at).toLocaleTimeString()}
           </span>
         </div>
@@ -116,7 +116,7 @@ export default function SameFlightComparison({
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-100/90 text-slate-700 uppercase font-bold text-[11px] tracking-wider">
             <tr>
-              <th className="py-2.5 px-3">Provider & API Source</th>
+              <th className="py-2.5 px-3">Fare Option</th>
               <th className="py-2.5 px-3">Fare Breakdown</th>
               <th className="py-2.5 px-3">Baggage & Policy</th>
               <th className="py-2.5 px-3">Payable Price</th>
@@ -140,7 +140,7 @@ export default function SameFlightComparison({
                   {/* Provider Name, Logo & API Source */}
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-2.5">
-                      <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-extrabold shrink-0 ${rank === 1
+                      <span className={`px-1.5 py-0.5 rounded tabular-nums text-[10px] font-extrabold shrink-0 ${rank === 1
                           ? 'bg-emerald-600 text-white'
                           : rank === 2
                             ? 'bg-skybrand-600 text-white'
@@ -164,7 +164,7 @@ export default function SameFlightComparison({
                       </div>
                       <div>
                         <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                          <span>{provider.provider_name}</span>
+                          <span>{flight.airline_name} Fare</span>
                           {isCheapest && verifiedOffers.length > 1 && (
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
                               Lowest Fare
@@ -172,7 +172,7 @@ export default function SameFlightComparison({
                           )}
                         </div>
                         <div className="text-[10px] text-sky-700 font-medium">
-                          Source: {provider.api_source || 'Authorized API'}
+                          Verified Live Fare
                         </div>
                         <div className="text-[9px] text-slate-400 mt-0.5 flex items-center gap-2">
                           <span>Checked: {formatTimestamp(provider.last_verified_at)}</span>
@@ -214,7 +214,7 @@ export default function SameFlightComparison({
 
                   {/* Final Total Price */}
                   <td className="py-3 px-3">
-                    <div className="text-base font-black font-mono text-slate-900">
+                    <div className="text-base font-extrabold tabular-nums text-slate-900">
                       {formatOfferPrice(provider.total_price, provider.currency || flight.currency)}
                     </div>
                     {priceDiff > 0 && verifiedOffers.length > 1 ? (
@@ -240,9 +240,9 @@ export default function SameFlightComparison({
                           ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
                           : 'bg-skybrand-600 hover:bg-skybrand-700 shadow-skybrand-600/20'
                           }`}
-                        title={`View price on official ${provider.provider_name} website`}
+                        title="Book this flight"
                       >
-                        <span>Visit {provider.provider_name}</span>
+                        <span>Book Now</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
@@ -264,25 +264,25 @@ export default function SameFlightComparison({
                       {provider.provider_logo ? (
                         <img
                           src={provider.provider_logo}
-                          alt={provider.provider_name}
+                          alt={flight.airline_name}
                           className="max-h-full max-w-full object-contain grayscale"
                           onError={(e) => { e.target.style.display = 'none'; }}
                         />
                       ) : (
                         <span className="text-[10px] font-bold text-slate-500">
-                          {provider.provider_name.slice(0, 2).toUpperCase()}
+                          {flight.airline_name.slice(0, 2).toUpperCase()}
                         </span>
                       )}
                     </div>
                     <div>
                       <div className="font-semibold text-slate-700 flex items-center gap-1.5">
-                        <span>{provider.provider_name}</span>
+                        <span>{flight.airline_name} Direct</span>
                         <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-slate-200 text-slate-600">
                           Partner Channel
                         </span>
                       </div>
                       <div className="text-[10px] text-slate-400">
-                        {provider.api_source}
+                        Live Airline Channel
                       </div>
                     </div>
                   </div>
@@ -304,7 +304,7 @@ export default function SameFlightComparison({
                     Price unavailable
                   </span>
                   <div className="text-[9px] text-slate-400 mt-0.5">
-                    Live API not connected
+                    Live fare currently unavailable
                   </div>
                 </td>
 
@@ -315,7 +315,7 @@ export default function SameFlightComparison({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 text-sky-700 hover:bg-sky-50 text-[11px] font-bold transition-colors"
-                    title={`Check live price on ${provider.provider_name}`}
+                    title="Check live flight fare"
                   >
                     <span>Check Live Fare</span>
                     <ExternalLink className="w-3 h-3" />

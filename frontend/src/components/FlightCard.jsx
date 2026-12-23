@@ -19,7 +19,7 @@ export default function FlightCard({
   verificationResult = null
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [showComparison, setShowComparison] = useState(true); // Default open to showcase Section 6!
+  const [showComparison, setShowComparison] = useState(false);
   const { formatOfferPrice } = useCurrency();
   const offerCurrency = flight.currency || 'INR';
 
@@ -83,11 +83,11 @@ export default function FlightCard({
             </span>
           </div>
           {flight.price_difference_from_cheapest > 0 ? (
-            <span className="font-mono text-[11px] font-bold">
+            <span className="tabular-nums text-[11px] font-bold">
               +{formatOfferPrice(flight.price_difference_from_cheapest, offerCurrency)} vs cheapest
             </span>
           ) : (
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider">
+            <span className="text-[11px] font-bold uppercase tracking-wider">
               Lowest Fare
             </span>
           )}
@@ -95,12 +95,12 @@ export default function FlightCard({
       )}
 
       <div className="p-5 sm:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 lg:gap-6">
           {/* Airline Logo & Info */}
-          <div className="flex items-center gap-4 min-w-[200px]">
+          <div className="flex items-center gap-3.5 min-w-[205px]">
             {serialNumber !== null && (
               <div
-                className={`px-2 h-7 rounded-lg border font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                className={`min-w-[36px] px-2 h-7 rounded-lg border tabular-nums text-xs font-extrabold flex items-center justify-center shrink-0 ${
                   serialNumber === 1
                     ? 'bg-emerald-600 border-emerald-600 text-white'
                     : serialNumber === 2
@@ -112,23 +112,16 @@ export default function FlightCard({
                 {serialNumber === 1 ? '1st' : serialNumber === 2 ? '2nd' : serialNumber === 3 ? '3rd' : `${serialNumber}th`}
               </div>
             )}
-            <AirlineLogo code={flight.airline_code} name={flight.airline_name} size={48} />
+            <AirlineLogo code={flight.airline_code} name={flight.airline_name} size={46} />
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <h4 className="font-bold text-slate-900 text-base leading-tight">{flight.airline_name}</h4>
-                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 tabular-nums text-[10px] font-bold">
                   {flight.airline_code}
                 </span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
-                  flight.provider_id === 'amadeus'
-                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                    : 'bg-skybrand-50 text-skybrand-700 border-skybrand-200'
-                }`}>
-                  {flight.provider_id === 'amadeus' ? 'Amadeus' : flight.provider_id === 'serpapi' ? 'SerpApi' : flight.provider}
-                </span>
               </div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
-                <span className="font-mono font-medium">{flight.flight_number || 'Scheduled'}</span>
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
+                <span className="font-semibold text-slate-600 tabular-nums">{flight.flight_number || 'Scheduled'}</span>
                 <span>•</span>
                 <span className="capitalize">{flight.cabin_class?.replace('_', ' ')}</span>
               </div>
@@ -138,49 +131,53 @@ export default function FlightCard({
           {/* Route Timeline */}
           <div className="flex-1 max-w-xl">
             <div className="flex items-center justify-between gap-4">
-              <div className="text-left min-w-[80px]">
-                <div className="text-xl sm:text-2xl font-black text-navy-900 leading-tight">
+              <div className="text-left min-w-[82px]">
+                <div className="text-xl sm:text-2xl font-extrabold text-navy-900 leading-tight tabular-nums tracking-tight">
                   {formatTime(flight.departure_time)}
                 </div>
-                <div className="text-sm font-bold text-slate-700">{flight.origin_iata}</div>
-                <div className="text-xs text-slate-500 truncate max-w-[100px]">{flight.origin_city}</div>
+                <div className="text-sm font-bold text-slate-700 mt-0.5">{flight.origin_iata}</div>
+                <div className="text-xs text-slate-500 truncate max-w-[105px]">{flight.origin_city}</div>
               </div>
 
-              <div className="flex-1 flex flex-col items-center px-2">
-                <div className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-1">
-                  <Clock className="w-3.5 h-3.5" />
+              <div className="flex-1 flex flex-col items-center px-2 gap-1.5">
+                <div className="text-xs font-semibold text-slate-600 flex items-center gap-1 tabular-nums">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" />
                   <span>{flight.duration_formatted}</span>
                 </div>
-                <div className="relative w-full flex items-center justify-center">
-                  <div className="w-full h-0.5 bg-slate-200"></div>
-                  {flight.stops === 0 ? (
-                    <div className="absolute px-2 py-0.5 bg-skybrand-50 border border-skybrand-200 rounded-full text-[10px] font-bold text-skybrand-700">
-                      Non-stop
-                    </div>
-                  ) : (
-                    <div className="absolute px-2 py-0.5 bg-amber-50 border border-amber-300 rounded-full text-[10px] font-bold text-amber-800 flex items-center gap-1">
-                      <span>{flight.stops} stop</span>
-                      {flight.stop_airports?.length > 0 && <span>({flight.stop_airports.join(', ')})</span>}
-                    </div>
-                  )}
+                <div className="w-full flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                  <div className="flex-1 h-[1.5px] bg-slate-200"></div>
+                  <span className="w-1.5 h-1.5 rounded-full bg-skybrand-500 shrink-0"></span>
                 </div>
-                <div className="text-[11px] text-slate-400 mt-1">{formatDate(flight.departure_time)}</div>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {flight.stops === 0 ? (
+                    <span className="px-2.5 py-0.5 bg-skybrand-50 border border-skybrand-200 rounded-full text-[11px] font-bold text-skybrand-700">
+                      Non-stop
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 bg-amber-50 border border-amber-300 rounded-full text-[11px] font-bold text-amber-800 whitespace-nowrap">
+                      {flight.stops} {flight.stops === 1 ? 'stop' : 'stops'}
+                      {flight.stop_airports?.length > 0 ? ` (${flight.stop_airports.join(', ')})` : ''}
+                    </span>
+                  )}
+                  <span className="text-[11px] font-medium text-slate-400">{formatDate(flight.departure_time)}</span>
+                </div>
               </div>
 
-              <div className="text-right min-w-[80px]">
-                <div className="text-xl sm:text-2xl font-black text-navy-900 leading-tight">
+              <div className="text-right min-w-[82px]">
+                <div className="text-xl sm:text-2xl font-extrabold text-navy-900 leading-tight tabular-nums tracking-tight">
                   {formatTime(flight.arrival_time)}
                 </div>
-                <div className="text-sm font-bold text-slate-700">{flight.destination_iata}</div>
-                <div className="text-xs text-slate-500 truncate max-w-[100px]">{flight.destination_city}</div>
+                <div className="text-sm font-bold text-slate-700 mt-0.5">{flight.destination_iata}</div>
+                <div className="text-xs text-slate-500 truncate max-w-[105px]">{flight.destination_city}</div>
               </div>
             </div>
           </div>
 
           {/* Price & Booking */}
-          <div className="flex lg:flex-col items-center lg:items-end justify-between border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-100 min-w-[170px]">
+          <div className="flex lg:flex-col items-center lg:items-end justify-between border-t lg:border-t-0 lg:border-l pt-4 lg:pt-0 lg:pl-6 border-slate-100 min-w-[190px]">
             <div className="text-left lg:text-right">
-              <div className="text-2xl sm:text-3xl font-extrabold text-navy-900 leading-none font-mono">
+              <div className="text-2xl sm:text-[28px] font-extrabold text-navy-900 leading-none tracking-tight tabular-nums">
                 {formatOfferPrice(flight.price, offerCurrency)}
               </div>
               {maxSavings > 0 && (
@@ -192,10 +189,10 @@ export default function FlightCard({
                 {passengers > 1 ? (
                   <span>
                     total for {passengers} travelers{' '}
-                    <span className="text-slate-400">({formatOfferPrice(Math.round(flight.price / passengers), offerCurrency)}/person)</span>
+                    <span className="text-slate-400 tabular-nums">({formatOfferPrice(Math.round(flight.price / passengers), offerCurrency)}/person)</span>
                   </span>
                 ) : (
-                  'total per traveler'
+                  'per traveler'
                 )}
               </div>
               {flight.exchange_rate_note && (
@@ -205,11 +202,11 @@ export default function FlightCard({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 mt-3">
+            <div className="flex items-center justify-end gap-2 mt-0 lg:mt-3 shrink-0">
               <button
                 type="button"
                 onClick={() => onToggleSave && onToggleSave(flight)}
-                className={`p-2.5 rounded-xl border transition-colors ${isSaved
+                className={`h-10 w-10 flex items-center justify-center rounded-xl border transition-colors ${isSaved
                     ? 'bg-rose-50 border-rose-200 text-rose-600'
                     : 'border-slate-200 text-slate-400 hover:text-rose-500 hover:bg-rose-50'
                   }`}
@@ -223,50 +220,50 @@ export default function FlightCard({
                   href={flight.booking_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`px-4 py-2.5 active:scale-95 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center gap-1.5 ${flight.recommendation_badge === 'cheapest'
+                  className={`h-10 px-5 active:scale-95 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap ${flight.recommendation_badge === 'cheapest'
                       ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'
                       : 'bg-skybrand-600 hover:bg-skybrand-700 shadow-skybrand-600/25'
                     }`}
-                  title={`Open provider link (${flight.provider})`}
+                  title="Book this flight"
                 >
-                  <span>View Offer</span>
+                  <span>Book Now</span>
                   <ExternalLink className="w-4 h-4" />
                 </a>
               ) : (
-                <span className="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-bold">
-                  {flight.provider} Offer
+                <span className="h-10 px-3.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-bold flex items-center">
+                  Verified Live Fare
                 </span>
               )}
             </div>
           </div>
         </div>
 
-        {/* Baggage & Provider Footer */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
-          <div className="flex flex-wrap items-center gap-3">
+        {/* Baggage, Layover & Action Strip */}
+        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <div className="flex items-center gap-1.5">
-              <Luggage className={`w-4 h-4 ${flight.baggage_included ? 'text-emerald-600' : 'text-slate-400'}`} />
+              <Luggage className={`w-4 h-4 shrink-0 ${flight.baggage_included ? 'text-emerald-600' : 'text-slate-400'}`} />
               <span className={flight.baggage_included ? 'font-medium text-slate-700' : 'text-slate-500'}>
-                {flight.baggage_details || (flight.baggage_included ? 'Baggage included' : 'Baggage details not provided by API')}
+                {(flight.baggage_details || (flight.baggage_included ? 'Baggage included' : 'Check airline baggage allowance at booking'))
+                  .replace(/Baggage allowance unavailable in summary\s*[—-]\s*verify on Google Flights/gi, 'Check airline baggage allowance at booking')
+                  .replace(/verify on Google Flights/gi, 'check airline rules at booking')}
               </span>
             </div>
-            <span className="text-slate-300">•</span>
-            <span>Source: <span className="font-semibold text-slate-700">{flight.provider}</span></span>
             {flight.layover_details?.length > 0 && (
               <>
                 <span className="text-slate-300">•</span>
-                <span>Layover: <span className="font-medium text-amber-700">{flight.layover_details.join(', ')}</span></span>
+                <span>Layover: <span className="font-semibold text-amber-700">{flight.layover_details.join(', ')}</span></span>
               </>
             )}
             {flight.last_verified_at && (
               <>
                 <span className="text-slate-300">•</span>
-                <span>Retrieved: <span className="font-medium text-slate-600">{formatTime(flight.last_verified_at)}</span></span>
+                <span className="tabular-nums">Updated {formatTime(flight.last_verified_at)}</span>
               </>
             )}
           </div>
 
-          <div className="flex items-center gap-3 ml-auto">
+          <div className="flex items-center gap-2.5 ml-auto shrink-0">
             {providerOffers.length > 0 && (
               <button
                 type="button"

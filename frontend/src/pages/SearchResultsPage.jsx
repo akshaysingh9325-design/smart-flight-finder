@@ -30,17 +30,15 @@ export default function SearchResultsPage() {
   const passengersParam = Math.max(1, Number(searchParams.get('passengers') || (adultsParam + childrenParam + infantsParam)));
   const cabinClassParam = searchParams.get('cabinClass') || 'economy';
   const currencyParam = (searchParams.get('currency') || 'INR').toUpperCase();
-  const providerParam = (searchParams.get('provider') || 'both').toLowerCase();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchData, setSearchData] = useState(null);
   const [useDemoMode, setUseDemoMode] = useState(false);
-  const [activeProvider, setActiveProvider] = useState(providerParam);
 
   // Filter & Sort State
   const [sortBy, setSortBy] = useState('cheapest');
-  const [showChart, setShowChart] = useState(true);
+  const [showChart, setShowChart] = useState(false);
   const [savedFlightIds, setSavedFlightIds] = useState(new Set());
   const [actionNotice, setActionNotice] = useState(null);
 
@@ -77,9 +75,17 @@ export default function SearchResultsPage() {
         infants: infantsParam,
         cabin_class: cabinClassParam,
         currency: currencyParam,
-        provider: activeProvider,
+        provider: 'both',
         use_demo: demoFlag
       });
+
+      if (!data || typeof data !== 'object' || !Array.isArray(data.flights)) {
+        setSearchData(null);
+        setError(
+          'Live flight backend is not connected to this hosted site yet. Deploy your FastAPI backend, set VITE_API_URL in frontend/.env, and redeploy.'
+        );
+        return;
+      }
 
       setSearchData(data);
 
@@ -127,7 +133,7 @@ export default function SearchResultsPage() {
     }
     runSearch(useDemoMode);
     flightService.getApiStatus().then(setApiStatus).catch(() => { });
-  }, [originParam, destinationParam, departureDateParam, returnDateParam, passengersParam, adultsParam, childrenParam, infantsParam, cabinClassParam, currencyParam, activeProvider, isAuthenticated, useDemoMode]);
+  }, [originParam, destinationParam, departureDateParam, returnDateParam, passengersParam, adultsParam, childrenParam, infantsParam, cabinClassParam, currencyParam, isAuthenticated, useDemoMode]);
 
   const handleCheckBackendApi = async () => {
     setCheckingApi(true);
@@ -229,65 +235,19 @@ export default function SearchResultsPage() {
     setTimeout(() => setActionNotice(null), 3000);
   };
 
-  const renderProviderExecutionSummary = () => {
-    const pResults = searchData?.provider_results;
-    if (!pResults || Object.keys(pResults).length === 0) return null;
-
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {Object.values(pResults).map((pr) => (
-          <div
-            key={pr.provider_id}
-            className={`rounded-2xl border p-4 flex items-start justify-between gap-3 ${pr.ok && pr.offers_count > 0
-                ? 'bg-emerald-50/50 border-emerald-200'
-                : pr.ok
-                  ? 'bg-amber-50/50 border-amber-200'
-                  : 'bg-rose-50/50 border-rose-200'
-              }`}
-          >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-extrabold text-navy-900">{pr.provider_name}</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${pr.ok && pr.offers_count > 0
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : pr.ok
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-rose-100 text-rose-800'
-                  }`}>
-                  {pr.status_code?.replace(/_/g, ' ')}
-                </span>
-              </div>
-              <p className="text-xs text-slate-600">
-                {pr.error
-                  ? pr.error
-                  : pr.offers_count > 0
-                    ? `Returned ${pr.offers_count} genuine flight offer(s).`
-                    : 'Authenticated query completed with 0 flight offers.'}
-              </p>
-            </div>
-            <div className="text-right shrink-0">
-              <div className="text-lg font-black font-mono text-navy-900">{pr.offers_count}</div>
-              <div className="text-[10px] text-slate-500 uppercase font-semibold">offers</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
   const renderApiComparisonSummary = () => {
     const summary = searchData?.comparison_summary;
-    if (!summary || (summary.by_provider?.length === 0 && summary.by_airline?.length === 0)) {
+    if (!summary || !summary.by_airline || summary.by_airline.length === 0) {
       return null;
     }
 
     return (
-      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-xs space-y-5">
+      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-skybrand-700">
               <Globe className="w-4 h-4" />
-              <span>API Price & Airline Comparison</span>
+              <span>Airline Fare Summary</span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               Non-stop flights: <strong>{summary.non_stop_count}</strong> • Connecting flights: <strong>{summary.connecting_count}</strong>
@@ -298,58 +258,25 @@ export default function SearchResultsPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Provider-wise Comparison */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-              Provider-Wise Comparison
-            </h4>
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
-              {summary.by_provider.map((pv) => (
-                <div key={pv.provider_id} className="flex items-center justify-between px-4 py-2.5 bg-white text-xs">
-                  <div>
-                    <div className="font-bold text-navy-900">{pv.provider_name}</div>
-                    <div className="text-slate-500">
-                      {pv.offers_count} offers • Avg {formatOfferPrice(pv.average_price, pv.currency)}
-                    </div>
-                  </div>
-                  <div className="text-right font-mono">
-                    <div className="text-sm font-extrabold text-emerald-700">
-                      {formatOfferPrice(pv.lowest_price, pv.currency)}
-                    </div>
-                    <div className="text-[10px] text-slate-400">lowest</div>
-                  </div>
+        <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden max-h-64 overflow-y-auto">
+          {summary.by_airline.map((al) => (
+            <div key={al.airline_code} className="flex items-center justify-between px-4 py-2.5 bg-white text-xs">
+              <div>
+                <div className="font-bold text-navy-900">
+                  {al.airline_name} <span className="tabular-nums text-slate-500">({al.airline_code})</span>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Airline-wise Comparison */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-              Airline-Wise Comparison
-            </h4>
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden max-h-60 overflow-y-auto">
-              {summary.by_airline.map((al) => (
-                <div key={al.airline_code} className="flex items-center justify-between px-4 py-2.5 bg-white text-xs">
-                  <div>
-                    <div className="font-bold text-navy-900">
-                      {al.airline_name} <span className="font-mono text-slate-500">({al.airline_code})</span>
-                    </div>
-                    <div className="text-slate-500">
-                      {al.offers_count} offers • {al.non_stop_available ? 'Non-stop available' : 'Connecting'} • {al.providers.join(', ')}
-                    </div>
-                  </div>
-                  <div className="text-right font-mono">
-                    <div className="text-sm font-extrabold text-navy-900">
-                      {formatOfferPrice(al.lowest_price, al.currency)}
-                    </div>
-                    <div className="text-[10px] text-slate-400">from</div>
-                  </div>
+                <div className="text-slate-500">
+                  {al.offers_count} {al.offers_count === 1 ? 'flight' : 'flights'} • {al.non_stop_available ? 'Non-stop available' : 'Connecting'}
                 </div>
-              ))}
+              </div>
+              <div className="text-right tabular-nums">
+                <div className="text-sm font-extrabold text-navy-900">
+                  {formatOfferPrice(al.lowest_price, al.currency)}
+                </div>
+                <div className="text-[10px] text-slate-400">from</div>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       </div>
     );
@@ -416,27 +343,6 @@ export default function SearchResultsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Provider Selector Toggle */}
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs">
-            {[
-              { id: 'both', label: 'Both APIs' },
-              { id: 'serpapi', label: 'SerpApi Only' },
-              { id: 'amadeus', label: 'Amadeus Only' }
-            ].map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setActiveProvider(opt.id)}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-colors ${activeProvider === opt.id
-                    ? 'bg-white text-navy-900 shadow-xs'
-                    : 'text-slate-600 hover:text-navy-900'
-                  }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
           {allFlights.length > 0 && (
             <button
               type="button"
@@ -455,16 +361,42 @@ export default function SearchResultsPage() {
 
       {/* Honest Live / Status / Error Bar */}
       <LiveStatusBar
-        providerName={searchData?.provider_name || 'Checking Live Flight Provider...'}
         lastUpdated={searchData?.retrieved_at ? new Date(searchData.retrieved_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Just now'}
         totalFlights={allFlights.length}
         isDemoData={Boolean(searchData?.is_demo_data)}
         liveApiConfigured={Boolean(searchData?.live_api_configured)}
         apiStatusCode={searchData?.api_status_code || ''}
-        statusMessage={searchData?.status_message || ''}
+        statusMessage={
+          searchData?.api_status_code === 'NO_OFFERS_RETURNED'
+            ? 'No flights found for this route and date.'
+            : (searchData?.status_message || '')
+        }
         onRefresh={handleRefresh}
         isRefreshing={loading}
       />
+
+      {/* Quick Same-City Airport Switcher (e.g. DXB <-> DWC, LHR <-> LGW) */}
+      {!loading && !error && searchData && allFlights.length > 0 && searchData.alternate_suggestions?.length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-2 text-xs shadow-xs">
+          <span className="font-bold text-slate-600">Other airports in same city:</span>
+          {searchData.alternate_suggestions.map((alt) => (
+            <button
+              key={`${alt.origin_iata}-${alt.destination_iata}`}
+              type="button"
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                next.set('origin', alt.origin_iata);
+                next.set('destination', alt.destination_iata);
+                navigate(`/search?${next.toString()}`);
+              }}
+              className="px-3 py-1 rounded-xl bg-skybrand-50 hover:bg-skybrand-600 hover:text-white text-skybrand-800 border border-skybrand-200 font-bold transition-colors"
+              title={alt.airport_name}
+            >
+              Search {alt.origin_iata} → {alt.destination_iata} ({alt.airport_name})
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Explicit Demo Mode Warning Banner (Only when user intentionally views demo mode) */}
       {!loading && searchData?.is_demo_data && (
@@ -535,9 +467,6 @@ export default function SearchResultsPage() {
       {/* NO LIVE RESULTS / MISSING API KEYS PANEL */}
       {!loading && !error && searchData && allFlights.length === 0 && (
         <div className="space-y-6">
-          {/* Per-provider status (SerpApi / Amadeus) */}
-          {renderProviderExecutionSummary()}
-
           {/* Same-city alternate hub airport suggestions (e.g. DWC -> DXB for Dubai) */}
           {searchData.alternate_suggestions?.length > 0 && (
             <div className="bg-skybrand-50/70 border border-skybrand-200 rounded-3xl p-5 shadow-xs space-y-3">
@@ -568,85 +497,41 @@ export default function SearchResultsPage() {
             </div>
           )}
 
-          {/* Honest Notice about Backend API Key */}
-          <div className="bg-white border border-rose-200 rounded-3xl p-5 shadow-xs flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-rose-100 text-rose-700 shrink-0">
-              <ShieldAlert className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-sm font-extrabold text-navy-900">
-                {searchData.api_status_code === 'API_TEMPORARILY_UNAVAILABLE'
-                  ? 'Flight API Temporarily Unavailable'
-                  : searchData.api_status_code === 'INVALID_CONFIGURATION'
-                    ? 'Flight API Configuration Invalid'
-                    : searchData.live_api_configured
-                      ? 'No Flight Offers Returned by Provider APIs'
-                      : 'SerpApi & Amadeus Credentials Not Configured in backend/.env'}
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {searchData.status_message}
-              </p>
-            </div>
-          </div>
-
-          {/* Backend API Connection Status Panel (Keys kept strictly in backend/.env) */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-skybrand-50 text-skybrand-600">
-                  <KeyRound className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-navy-900">
-                    Backend Flight API Connection Status
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    API credentials live exclusively in <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-700">backend/.env</code> and are never exposed to the browser.
-                  </p>
-                </div>
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-rose-100 text-rose-700 shrink-0">
+                <ShieldAlert className="w-5 h-5" />
               </div>
-
-              <button
-                type="button"
-                onClick={handleCheckBackendApi}
-                disabled={checkingApi}
-                className="px-4 py-2 bg-skybrand-600 hover:bg-skybrand-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors disabled:opacity-60"
-              >
-                {checkingApi ? 'Checking Backend...' : 'Re-Check Connection'}
-              </button>
-            </div>
-
-            {apiStatus?.providers && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {apiStatus.providers.map((p) => (
-                  <div key={p.provider_id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-navy-900">{p.name}</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${p.status === 'connected'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : p.status === 'auth_verified'
-                            ? 'bg-skybrand-100 text-skybrand-800'
-                            : p.status === 'api_key_missing'
-                              ? 'bg-slate-200 text-slate-700'
-                              : 'bg-red-100 text-red-700'
-                        }`}>
-                        {p.status.replace(/_/g, ' ')}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">{p.message}</p>
-                  </div>
-                ))}
+              <div className="space-y-1">
+                <h3 className="text-base font-extrabold text-navy-900">
+                  {searchData.api_status_code === 'API_QUOTA_EXCEEDED'
+                    ? 'Search Limit Reached'
+                    : searchData.api_status_code === 'API_TEMPORARILY_UNAVAILABLE'
+                      ? 'Flight Search Temporarily Unavailable'
+                      : searchData.api_status_code === 'INVALID_CONFIGURATION'
+                        ? 'Flight Service Configuration Error'
+                        : searchData.live_api_configured
+                          ? 'No Flights Found for This Route & Date'
+                          : 'Flight Data Service Not Configured'}
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
+                  {searchData.api_status_code === 'NO_OFFERS_RETURNED'
+                    ? `No scheduled flights were returned between ${originParam} and ${destinationParam} on ${formatDisplayDate(departureDateParam)}. Try selecting another date or alternate airport.`
+                    : searchData.api_status_code === 'API_KEY_MISSING'
+                      ? 'Live flight service credentials are not configured on the backend server.'
+                      : 'Unable to retrieve live flight results right now. Please try again in a moment.'}
+                </p>
               </div>
-            )}
-
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-700 space-y-2">
-              <div className="font-bold text-navy-900">How to enable SerpApi & Amadeus locally:</div>
-              <ol className="list-decimal list-inside space-y-1 text-slate-600">
-                <li>Open <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono">backend/.env</code> on your computer.</li>
-                <li>Set <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono">SERPAPI_API_KEY</code> for Google Flights and/or <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono">AMADEUS_CLIENT_ID</code>, <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono">AMADEUS_CLIENT_SECRET</code>, <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono">AMADEUS_BASE_URL=https://test.api.amadeus.com</code>.</li>
-                <li>Save <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono">backend/.env</code> and click <strong>Re-Check Connection</strong> above.</li>
-              </ol>
             </div>
+
+            <button
+              type="button"
+              onClick={handleCheckBackendApi}
+              disabled={checkingApi}
+              className="px-4 py-2.5 bg-skybrand-600 hover:bg-skybrand-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors disabled:opacity-60"
+            >
+              {checkingApi ? 'Checking...' : 'Retry Connection'}
+            </button>
           </div>
         </div>
       )}
@@ -658,16 +543,16 @@ export default function SearchResultsPage() {
             <div className="bg-gradient-to-r from-emerald-50 via-white to-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
               <div>
                 <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white uppercase tracking-wider">
-                  Cheapest Returned Offer ({searchData.provider_name})
+                  Best Price Found
                 </span>
                 <div className="text-lg sm:text-xl font-black text-navy-900 mt-1">
                   {searchData.cheapest_flight.airline_name} ({searchData.cheapest_flight.flight_number}) —{' '}
-                  <span className="font-mono text-emerald-700">
+                  <span className="tabular-nums text-emerald-700">
                     {formatOfferPrice(searchData.cheapest_flight.price, searchData.cheapest_flight.currency)}
                   </span>
                 </div>
-                <div className="text-xs text-slate-600">
-                  {searchData.cheapest_flight.duration_formatted} • {searchData.cheapest_flight.stops === 0 ? 'Non-stop' : `${searchData.cheapest_flight.stops} stop`} • Retrieved from {searchData.cheapest_flight.provider}
+                <div className="text-xs text-slate-600 mt-0.5">
+                  {searchData.cheapest_flight.duration_formatted} • {searchData.cheapest_flight.stops === 0 ? 'Non-stop' : `${searchData.cheapest_flight.stops} stop`} • Verified live fare
                 </div>
               </div>
               {searchData.cheapest_flight.booking_url && (
@@ -675,17 +560,15 @@ export default function SearchResultsPage() {
                   href={searchData.cheapest_flight.booking_url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  title="Book lowest fare flight"
                   className="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 shrink-0 transition-all"
                 >
-                  <span>View on {searchData.cheapest_flight.provider}</span>
+                  <span>Book Now</span>
                   <ExternalLink className="w-4 h-4" />
                 </a>
               )}
             </div>
           )}
-
-          {/* Per-provider execution status */}
-          {renderProviderExecutionSummary()}
 
           <RecommendationCards
             cheapest={searchData.cheapest_flight}
@@ -693,9 +576,6 @@ export default function SearchResultsPage() {
             bestValue={searchData.best_value_flight}
             bestDirect={searchData.best_direct_flight}
           />
-
-          {/* API Price, Airline & Provider Comparison (No external manual portal links shown as comparison) */}
-          {renderApiComparisonSummary()}
 
           {showChart && <PriceComparisonChart flights={searchData.flights} />}
 
@@ -721,7 +601,7 @@ export default function SearchResultsPage() {
                   <strong className="text-navy-900">{allFlights.length}</strong> flights
                   {sortedFlights.length > 0 && (
                     <span className="ml-2 text-[11px] text-slate-500">
-                      (Range: <strong className="font-mono text-emerald-700">{formatOfferPrice(Math.min(...sortedFlights.map((f) => f.price)), sortedFlights[0]?.currency)}</strong> – <strong className="font-mono text-navy-900">{formatOfferPrice(Math.max(...sortedFlights.map((f) => f.price)), sortedFlights[0]?.currency)}</strong>)
+                      (Range: <strong className="tabular-nums text-emerald-700">{formatOfferPrice(Math.min(...sortedFlights.map((f) => f.price)), sortedFlights[0]?.currency)}</strong> – <strong className="tabular-nums text-navy-900">{formatOfferPrice(Math.max(...sortedFlights.map((f) => f.price)), sortedFlights[0]?.currency)}</strong>)
                     </span>
                   )}
                 </div>
@@ -785,6 +665,9 @@ export default function SearchResultsPage() {
               )}
             </div>
           </div>
+
+          {/* Airline & Provider Comparison Summary below main flight list */}
+          {renderApiComparisonSummary()}
         </>
       )}
 

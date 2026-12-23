@@ -356,8 +356,12 @@ class FlightService:
             codes = [r["status_code"] for r in provider_results.values()]
             if any(r["ok"] and r["status_code"] == "NO_OFFERS_RETURNED" for r in provider_results.values()):
                 overall_code = "NO_OFFERS_RETURNED"
+            elif "NO_OFFERS_RETURNED" in codes and not any(c in ("API_QUOTA_EXCEEDED", "INVALID_CONFIGURATION", "API_TEMPORARILY_UNAVAILABLE") for c in codes):
+                overall_code = "NO_OFFERS_RETURNED"
             elif not any_configured:
                 overall_code = "API_KEY_MISSING"
+            elif "API_QUOTA_EXCEEDED" in codes:
+                overall_code = "API_QUOTA_EXCEEDED"
             elif "INVALID_CONFIGURATION" in codes:
                 overall_code = "INVALID_CONFIGURATION"
             else:
@@ -515,6 +519,8 @@ class FlightService:
         if partial_notes:
             status_msg += " (" + "; ".join(partial_notes) + ")"
 
+        alt_suggestions = AirportService.get_city_hub_alternatives(db, origin_airport, destination_airport)
+
         return FlightSearchResponse(
             origin=AirportResponse.from_orm(origin_airport),
             destination=AirportResponse.from_orm(destination_airport),
@@ -533,6 +539,7 @@ class FlightService:
             retrieved_at=retrieved_at_str,
             provider_results=provider_results,
             comparison_summary=comparison_summary,
+            alternate_suggestions=alt_suggestions,
             official_search_links=official_links,
             total_results=len(processed_flights),
             cheapest_flight=cheapest,

@@ -13,6 +13,8 @@ services:
           property: connectionString
       - key: FLIGHT_API_PROVIDER
         value: serpapi
+      - key: CORS_ORIGINS
+        value: https://smart-flight-finder.web.app,https://smart-flight-finder.firebaseapp.com
       - key: SECRET_KEY
         generateValue: true
       - key: SERPAPI_API_KEY

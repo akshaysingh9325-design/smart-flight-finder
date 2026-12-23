@@ -123,7 +123,7 @@ export default function DashboardPage() {
               {apiStatus?.is_live_ready ? 'Live API Active' : 'Awaiting API Key'}
             </div>
             <div className="text-[11px] text-slate-500 font-medium">
-              Mode: {apiStatus?.configured_mode || 'serpapi'}
+              Status: {apiStatus?.is_live_ready ? 'Live Fare Engine' : 'Standby'}
             </div>
           </div>
         </div>

@@ -325,7 +325,7 @@ export default function BookingModal({ flight, onClose, passengers = 1 }) {
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <div className="text-xs text-emerald-900">
                       <div className="font-bold flex items-center gap-1.5">
-                        <span>Fare Verified with {revalData.provider_name}</span>
+                        <span>Live Fare Verified ({flight.airline_name})</span>
                         <span className="text-[10px] font-semibold bg-emerald-200/70 text-emerald-800 px-2 py-0.5 rounded-full">
                           {revalData.seats_available} seats remaining
                         </span>
@@ -349,7 +349,7 @@ export default function BookingModal({ flight, onClose, passengers = 1 }) {
                         </span>
                       </div>
                       <p className="text-[11px] leading-relaxed">
-                        The live tariff from <strong>{revalData.provider_name}</strong> has updated from{' '}
+                        The live airline tariff for <strong>{flight.airline_name}</strong> has updated from{' '}
                         <span className="font-mono line-through font-bold">{formatPrice(originalPrice)}</span> to{' '}
                         <strong className="font-mono text-sm">{formatPrice(activePrice)}</strong>{' '}
                         ({priceDifference > 0 ? `+${formatPrice(priceDifference)}` : `-${formatPrice(Math.abs(priceDifference))}`}).
