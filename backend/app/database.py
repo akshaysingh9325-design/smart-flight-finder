@@ -11,7 +11,9 @@ def _build_engine():
     """Create a SQLAlchemy engine, falling back to local SQLite if PostgreSQL is unreachable."""
     db_url = settings.DATABASE_URL
     if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql://", 1)
+        db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif db_url.startswith("postgresql://"):
+        db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
     if db_url.startswith("sqlite:///./"):
         rel_name = db_url[len("sqlite:///./"):]
         abs_db_path = (_BACKEND_DIR / rel_name).as_posix()
